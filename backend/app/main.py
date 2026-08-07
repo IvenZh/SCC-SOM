@@ -1,4 +1,5 @@
 # SOM 排班 & 加班管理系统 — FastAPI 应用入口
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -8,17 +9,34 @@ from .database import Base, engine, SessionLocal
 from .routers import auth, employees, shifts, overtime, publish, linkage, settings, history
 
 
+def init_db_once():
+    """建表 + 写入示例数据，通过文件锁保证多 worker 并发时只执行一次。
+
+    gunicorn 多 worker 会各自执行 lifespan，必须串行化建表/seed。
+    """
+    import fcntl
+
+    lock_path = os.getenv("DB_INIT_LOCK", "/tmp/som-db-init.lock")
+    lock_file = open(lock_path, "w")
+    try:
+        fcntl.flock(lock_file, fcntl.LOCK_EX)
+        Base.metadata.create_all(bind=engine)
+        db = SessionLocal()
+        try:
+            from .seed import create_initial_data
+
+            create_initial_data(db)
+        finally:
+            db.close()
+    finally:
+        fcntl.flock(lock_file, fcntl.LOCK_UN)
+        lock_file.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # 启动时建表并写入示例数据
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        from .seed import create_initial_data
-
-        create_initial_data(db)
-    finally:
-        db.close()
+    # 启动时建表并写入示例数据（多 worker 安全）
+    init_db_once()
     yield
 
 

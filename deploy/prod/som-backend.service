@@ -1,0 +1,24 @@
+[Unit]
+Description=SCC SOM Backend (FastAPI/gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/som/backend
+# 环境变量从 /opt/som/.env 注入
+EnvironmentFile=/opt/som/.env
+# gunicorn 监听内网端口，由 nginx 反向代理；--preload 使建表/seed 在 master 进程只执行一次
+ExecStart=/opt/som/backend/venv/bin/gunicorn app.main:app \
+    --workers 3 \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --preload \
+    --bind 127.0.0.1:${BACKEND_PORT} \
+    --timeout 120 \
+    --access-logfile /var/log/som-backend-access.log \
+    --error-logfile /var/log/som-backend-error.log
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
