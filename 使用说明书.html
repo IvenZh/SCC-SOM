@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOM 排班 & 加班管理系统 · 使用说明书</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: #f5f7fa; color: #333; line-height: 1.7;
+  padding: 24px;
+}
+.wrap { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 24px; color: #18a058; margin-bottom: 4px; }
+.sub { color: #999; font-size: 14px; margin-bottom: 24px; }
+h2 { font-size: 18px; color: #18a058; margin: 28px 0 12px; border-left: 4px solid #18a058; padding-left: 10px; }
+h3 { font-size: 15px; margin: 16px 0 8px; color: #444; }
+p { margin: 6px 0; font-size: 14px; }
+.card { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+th { background: #fafafa; text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; }
+td { padding: 8px 10px; border-bottom: 1px solid #f2f2f2; }
+.badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:500; margin-right:6px; }
+.bg-blue { background:#e6f4ff; color:#0958d9; }
+.bg-green { background:#f6ffed; color:#389e0d; }
+.bg-orange { background:#fff7e6; color:#d46b08; }
+.bg-red { background:#fff1f0; color:#cf1322; }
+.tip { background:#fffbe6; border:1px solid #ffe58f; border-radius:8px; padding:10px 14px; font-size:13px; color:#ad6800; margin:10px 0; }
+ul, ol { margin: 6px 0 6px 22px; font-size: 14px; }
+li { margin: 4px 0; }
+code { background:#f0f0f0; padding:1px 6px; border-radius:4px; font-size:13px; }
+.back { display:inline-block; margin-top:20px; color:#18a058; text-decoration:none; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SOM 排班 & 加班管理系统 使用说明书</h1>
+  <div class="sub">Samson 生产部 · 排班与加班管理小程序</div>
+
+  <div class="card">
+    <h2>一、系统简介</h2>
+    <p>本系统用于生产部各车间的<b>中班排班</b>与<b>加班</b>管理，涵盖提报、审批、跨部门联动、清单生成与统计看板。数据永久保存，车间主任可回顾历史。</p>
+  </div>
+
+  <div class="card">
+    <h2>二、角色与权限</h2>
+    <table>
+      <tr><th>角色</th><th>功能</th></tr>
+      <tr><td><span class="badge bg-blue">车间计划员</span></td><td>排班录入、加班提报、发起/响应联动请求</td></tr>
+      <tr><td><span class="badge bg-orange">车间主任</span></td><td>以上全部 + 审批加班、历史回顾、均衡性分析</td></tr>
+      <tr><td><span class="badge bg-green">生产管理部</span></td><td>审批、生成清单、锁定/解锁、额度设置、联动规则、看板、时薪设置、截止时间设置</td></tr>
+      <tr><td><span class="badge bg-red">管理员</span></td><td>上帝视角，可看全部部门数据</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>三、每日时间约定</h2>
+    <table>
+      <tr><th>事项</th><th>截止时间</th></tr>
+      <tr><td>发起联动请求</td><td><b>15:00</b> 前</td></tr>
+      <tr><td>各部门审核与提交</td><td><b>16:00</b> 前</td></tr>
+    </table>
+    <div class="tip">超过截止时间进入 <b>15 分钟宽限期</b>（界面倒计时提示），宽限期结束后<b>强制拦截</b>操作（生产管理部不受限）。截止时间由生产管理部在「额度设置」中配置。</div>
+  </div>
+
+  <div class="card">
+    <h2>四、加班流程</h2>
+    <ol>
+      <li><b>计划员提报</b>：录入加班记录（日期/部门/人员/类型/小时/合同号等）。</li>
+      <li><b>系统自动校验限额</b>：
+        <ul>
+          <li>个人限额：上半月（1-15）≤ 18h，下半月 ≤ 18h，当月 ≤ 36h</li>
+          <li>部门人数额度：生产管理部设置 每日/每周/每月 人数上限</li>
+        </ul>
+      </li>
+      <li><b>分级审批</b>：
+        <ul>
+          <li>未超限 → 车间主任直接审批，计入累计</li>
+          <li>超个人限额 或 超部门人数额度 → 车间主任初审 → 生产管理部终审 → 计入累计</li>
+        </ul>
+      </li>
+      <li><b>清单生成</b>：生产管理部生成每日清单并锁定。周一至周四输出当日；周五输出当日+周六+周日。</li>
+      <li><b>解锁</b>：锁定后如需修改，生产管理部可解锁，各部门重新修改后需重新审批。</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>五、跨部门联动</h2>
+    <p><b>两种发起方式：</b></p>
+    <ol>
+      <li><b>自动触发</b>：提报加班时，系统按「联动规则」自动向被联动部门发请求。</li>
+      <li><b>手动发起</b>：加班提报页点「发起联动加班」，选日期、被联动部门、填说明。</li>
+    </ol>
+    <p><b>闭环</b>：被联动部门在「联动请求」页接受/拒绝。接受后自动跳转加班提报并预填。</p>
+    <div class="tip">若被联动部门当天<b>已提交</b>自己的加班计划，请求会被<b>自动拒绝</b>，提示「宝子，这次不赶趟了，下次早点提啊！」。</div>
+  </div>
+
+  <div class="card">
+    <h2>六、加班费估算</h2>
+    <p>生产管理部在「工作台」设置<b>平均基础时薪</b>（元/小时）。系统按规则估算：</p>
+    <ul>
+      <li>工作日延时加班：小时 × 时薪 × <b>1.5</b></li>
+      <li>周末/节假日加班：小时 × 时薪 × <b>2.0</b></li>
+    </ul>
+    <p>看板展示 今日/本周/本月/历史 的人数、时长、周末占比与费用估算。</p>
+  </div>
+
+  <div class="card">
+    <h2>七、均衡性分析</h2>
+    <p>车间主任在「工作台」查看个人加班时长分布，支持：</p>
+    <ul>
+      <li>时间维度：<b>当周 / 当月 / 当年</b></li>
+      <li>人员范围：<b>班组 / 全车间</b>，选班组后显示该班组所有人</li>
+      <li>柱状图分色：<b>绿色=工作日加班</b>，<b>红色=周末加班</b></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>八、历史回顾</h2>
+    <p>车间主任/生产管理部可在「历史回顾」页按月份查看过往加班与排班记录，支持<b>多日期</b>和<b>多人员</b>筛选。</p>
+  </div>
+
+  <div class="card">
+    <h2>九、排班说明</h2>
+    <ul>
+      <li>中班排班<b>本身不是加班</b>，只记录人员安排。</li>
+      <li>中班偶尔有加班时，才填写「加班小时」（可空）。</li>
+      <li>组装车间<b>合同号必填</b>；其他部门选填。</li>
+    </ul>
+  </div>
+
+  <a class="back" href="javascript:history.back()">← 返回系统</a>
+</div>
+</body>
+</html>
