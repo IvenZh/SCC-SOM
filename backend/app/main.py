@@ -47,10 +47,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS：开发阶段允许所有来源（前端 Vite dev server 域名）
+# CORS：开发默认全开；生产从 CORS_ORIGINS 环境变量读取（逗号分隔）
+cors_origins_env = os.getenv("CORS_ORIGINS", "")
+if cors_origins_env:
+    cors_origins = [o.strip() for o in cors_origins_env.split(",") if o.strip()]
+else:
+    cors_origins = ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
