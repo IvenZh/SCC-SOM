@@ -26,9 +26,13 @@ apt-get install -y python3 python3-venv python3-pip nodejs npm nginx docker.io d
 
 # ---------- 2. 启动 MySQL 容器 ----------
 echo -e "${YELLOW}[2/6] 启动 MySQL 容器...${NC}"
-# 生成随机密码若未设置
-MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-$(openssl rand -hex 12)}"
-MYSQL_PASSWORD="${MYSQL_PASSWORD:-$(openssl rand -hex 12)}"
+# 生成随机密码（若为空或仍是占位符 CHANGE_ME）
+gen_pwd() { openssl rand -hex 12; }
+is_placeholder() { [ -z "$1" ] || [[ "$1" == CHANGE_ME* ]]; }
+MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD:-$(gen_pwd)}"
+is_placeholder "$MYSQL_ROOT_PASSWORD" && MYSQL_ROOT_PASSWORD="$(gen_pwd)"
+MYSQL_PASSWORD="${MYSQL_PASSWORD:-$(gen_pwd)}"
+is_placeholder "$MYSQL_PASSWORD" && MYSQL_PASSWORD="$(gen_pwd)"
 MYSQL_DATABASE="${MYSQL_DATABASE:-som_db}"
 MYSQL_USER="${MYSQL_USER:-som_user}"
 MYSQL_PORT="${MYSQL_PORT:-3306}"
@@ -68,6 +72,11 @@ sed -i "s/^MYSQL_ROOT_PASSWORD=.*/MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD/" /op
 sed -i "s/^MYSQL_PASSWORD=.*/MYSQL_PASSWORD=$MYSQL_PASSWORD/" /opt/som/.env 2>/dev/null || true
 sed -i "s/^MYSQL_DATABASE=.*/MYSQL_DATABASE=$MYSQL_DATABASE/" /opt/som/.env 2>/dev/null || true
 
+# 重建 DATABASE_URL（确保用真实密码，MySQL 通过 127.0.0.1:MYSQL_PORT 访问）
+DATABASE_URL="mysql+pymysql://$MYSQL_USER:$MYSQL_PASSWORD@127.0.0.1:$MYSQL_PORT/$MYSQL_DATABASE?charset=utf8mb4"
+sed -i "s|^DATABASE_URL=.*|DATABASE_URL=$DATABASE_URL|" /opt/som/.env 2>/dev/null || echo "DATABASE_URL=$DATABASE_URL" >> /opt/som/.env
+echo "✓ DATABASE_URL 已更新"
+
 # ---------- 3. 后端依赖 ----------
 echo -e "${YELLOW}[3/6] 安装后端依赖...${NC}"
 cd /opt/som/backend
@@ -87,8 +96,8 @@ echo "✓ 前端构建完成"
 echo -e "${YELLOW}[5/6] 配置 systemd 服务...${NC}"
 # 后端服务文件（替换端口）
 sed "s/\${BACKEND_PORT}/${BACKEND_PORT:-8012}/g" /opt/som/deploy/prod/som-backend.service > /etc/systemd/system/som-backend.service
-# 生成 JWT 密钥若未设置
-if [ -z "$SECRET_KEY" ] || [ "$SECRET_KEY" = "CHANGE_ME_RANDOM_SECRET_AT_LEAST_32_CHARS" ]; then
+# 生成 JWT 密钥若未设置或仍是占位符
+if [ -z "$SECRET_KEY" ] || [[ "$SECRET_KEY" == CHANGE_ME* ]]; then
   SECRET_KEY=$(openssl rand -hex 32)
   echo "SECRET_KEY=$SECRET_KEY" >> /opt/som/.env
 fi
