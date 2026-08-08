@@ -19,6 +19,11 @@ from .models import (
     DepartmentQuota,
 )
 
+# 计入员工月度累计的状态（审批通过后才计入累计，符合业务规范）
+ACCRUED_STATUSES = [STATUS_APPROVED, STATUS_PUBLISHED]
+# 占用部门人数额度的状态（待审批/待终审也占名额，驳回/草稿释放）
+OCCUPY_QUOTA_EXCLUDED = [STATUS_REJECTED, STATUS_DRAFT]
+
 
 def get_monthly_total(db: Session, employee_name: str, department_id: int, year: int, month: int) -> EmployeeMonthlyTotal:
     """获取员工某月累计；不存在则创建"""
@@ -47,7 +52,7 @@ def recalc_monthly_total(db: Session, employee_name: str, department_id: int, ye
             OvertimeRecord.department_id == department_id,
             OvertimeRecord.ot_date >= date(year, month, 1),
             OvertimeRecord.ot_date <= _last_day(year, month),
-            OvertimeRecord.status.in_([STATUS_APPROVED, STATUS_PUBLISHED]),
+            OvertimeRecord.status.in_(ACCRUED_STATUSES),
         )
         .scalar()
     )
@@ -58,7 +63,7 @@ def recalc_monthly_total(db: Session, employee_name: str, department_id: int, ye
             OvertimeRecord.department_id == department_id,
             OvertimeRecord.ot_date >= date(year, month, 1),
             OvertimeRecord.ot_date <= date(year, month, 15),
-            OvertimeRecord.status.in_([STATUS_APPROVED, STATUS_PUBLISHED]),
+            OvertimeRecord.status.in_(ACCRUED_STATUSES),
         )
         .scalar()
     )
@@ -69,7 +74,7 @@ def recalc_monthly_total(db: Session, employee_name: str, department_id: int, ye
             OvertimeRecord.department_id == department_id,
             OvertimeRecord.ot_date >= date(year, month, 16),
             OvertimeRecord.ot_date <= _last_day(year, month),
-            OvertimeRecord.status.in_([STATUS_APPROVED, STATUS_PUBLISHED]),
+            OvertimeRecord.status.in_(ACCRUED_STATUSES),
         )
         .scalar()
     )
@@ -81,7 +86,7 @@ def recalc_monthly_total(db: Session, employee_name: str, department_id: int, ye
             OvertimeRecord.ot_type == "延时加班",
             OvertimeRecord.ot_date >= date(year, month, 1),
             OvertimeRecord.ot_date <= _last_day(year, month),
-            OvertimeRecord.status.in_([STATUS_APPROVED, STATUS_PUBLISHED]),
+            OvertimeRecord.status.in_(ACCRUED_STATUSES),
         )
         .scalar()
     )
@@ -93,7 +98,7 @@ def recalc_monthly_total(db: Session, employee_name: str, department_id: int, ye
             OvertimeRecord.ot_type == "节假日加班",
             OvertimeRecord.ot_date >= date(year, month, 1),
             OvertimeRecord.ot_date <= _last_day(year, month),
-            OvertimeRecord.status.in_([STATUS_APPROVED, STATUS_PUBLISHED]),
+            OvertimeRecord.status.in_(ACCRUED_STATUSES),
         )
         .scalar()
     )
@@ -104,7 +109,7 @@ def recalc_monthly_total(db: Session, employee_name: str, department_id: int, ye
             OvertimeRecord.department_id == department_id,
             OvertimeRecord.ot_date >= date(year, month, 1),
             OvertimeRecord.ot_date <= _last_day(year, month),
-            OvertimeRecord.status.in_([STATUS_APPROVED, STATUS_PUBLISHED]),
+            OvertimeRecord.status.in_(ACCRUED_STATUSES),
         )
         .scalar()
     )
@@ -194,7 +199,7 @@ def count_people_in_period(db: Session, department_id: int, ot_date: date, perio
         q = q.filter(OvertimeRecord.status.in_(statuses))
     else:
         q = q.filter(
-            OvertimeRecord.status.notin_([STATUS_REJECTED, STATUS_DRAFT])
+            OvertimeRecord.status.notin_(OCCUPY_QUOTA_EXCLUDED)
         )
     return q.scalar() or 0
 
@@ -241,7 +246,13 @@ def approve_overtime(db: Session, record_id: int, approver_id: int, approve: boo
     - 未超任何限额：车间主任审批通过即终审（status=已审批，计入累计）
     - 超限（个人 or 部门）：车间主任初审 → 待管理部终审；生产管理部终审通过才计入累计
     """
-    rec = db.get(OvertimeRecord, record_id)
+    # 行锁防并发：同一记录被并发审批时，后到者等待前一个事务提交
+    rec = (
+        db.query(OvertimeRecord)
+        .filter(OvertimeRecord.id == record_id)
+        .with_for_update()
+        .first()
+    )
     if rec is None:
         raise ValueError("记录不存在")
 

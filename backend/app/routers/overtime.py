@@ -116,7 +116,12 @@ def update_overtime(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    rec = db.get(OvertimeRecord, rec_id)
+    rec = (
+        db.query(OvertimeRecord)
+        .filter(OvertimeRecord.id == rec_id)
+        .with_for_update()
+        .first()
+    )
     if rec is None:
         raise HTTPException(status_code=404, detail="加班记录不存在")
     _check_access(user, rec)
@@ -126,8 +131,12 @@ def update_overtime(
         raise HTTPException(status_code=400, detail="已审批的记录不可修改，需生产管理部解锁")
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(rec, k, v)
-    # 若改了小时数，重算超限状态
+    # 若改了小时数，重算超限状态（M-3：编辑时排除自身已计入累计的影响）
     if "hours" in data.model_dump(exclude_unset=True):
+        # 若该记录已计入累计（已审批/已发布），先扣回自身再重算
+        from ..models import STATUS_PUBLISHED
+        if rec.status in (STATUS_APPROVED, STATUS_PUBLISHED):
+            raise HTTPException(status_code=400, detail="已计入累计的记录不可修改小时数")
         limits = compute_limits(db, rec.employee_name, rec.department_id, rec.ot_date, rec.hours)
         rec.over_limit = limits["over_limit"]
         rec.half_key = limits["half_key"]
@@ -150,6 +159,8 @@ def delete_overtime(
     _check_access(user, rec)
     if rec.locked:
         raise HTTPException(status_code=400, detail="该日期已锁定，不可删除")
+    if rec.status in (STATUS_APPROVED, STATUS_REJECTED):
+        raise HTTPException(status_code=400, detail="已审批/已驳回的记录不可删除，需生产管理部解锁")
     db.delete(rec)
     db.commit()
     return {"ok": True}
@@ -195,6 +206,7 @@ def get_limits(
     year: int,
     month: int,
     department_id: int = None,
+    ot_date: date = None,  # 实际加班日期，用于正确计算周/日部门额度
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -206,7 +218,9 @@ def get_limits(
     if department_id is None:
         raise HTTPException(status_code=400, detail="需指定部门")
     row = get_monthly_total(db, employee_name, department_id, year, month)
-    over_dept_quota = compute_dept_quota_exceed(db, department_id, date(year, month, 1))
+    # M-1 修复：用实际加班日期而非月初，避免周/日部门额度算错
+    ref_date = ot_date if ot_date else date.today()
+    over_dept_quota = compute_dept_quota_exceed(db, department_id, ref_date)
     return {
         "employee_name": employee_name,
         "year": year,

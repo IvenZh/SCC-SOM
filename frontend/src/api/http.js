@@ -30,7 +30,9 @@ http.interceptors.response.use(
   (err) => {
     const status = err.response?.status
     const detail = err.response?.data?.detail
-    if (status === 401) {
+    const isLoginRequest = err.config?.url?.includes('/login')
+    // L-3 修复：登录接口本身的 401 不跳转（已在登录页），避免丢失错误提示
+    if (status === 401 && !isLoginRequest) {
       localStorage.removeItem('som_token')
       localStorage.removeItem('som_user')
       window.location.href = '/login'

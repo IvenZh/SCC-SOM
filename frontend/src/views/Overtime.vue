@@ -270,7 +270,8 @@ async function refreshLimit() {
   const deptId = emp ? emp.department_id : form.value.department_id
   try {
     const data = await getLimits(form.value.employee_name, {
-      year: now.year(), month: now.month() + 1, department_id: deptId
+      year: now.year(), month: now.month() + 1, department_id: deptId,
+      ot_date: fmt(form.value.ot_date)
     })
     const isFirstHalf = now.date() <= 15
     const half = isFirstHalf ? data.half1_total : data.half2_total

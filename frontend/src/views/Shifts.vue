@@ -207,10 +207,6 @@ async function remove(row) {
 
 onMounted(async () => {
   await Promise.all([load(), loadLocked()])
-  if (authStore.isManagement) {
-    employees.value = await getEmployees()
-  } else {
-    employees.value = await getEmployees()
-  }
+  employees.value = await getEmployees()
 })
 </script>

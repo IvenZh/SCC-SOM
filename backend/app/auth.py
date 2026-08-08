@@ -16,6 +16,11 @@ SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-change-me")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "720"))
 
+# M-4 安全加固：生产环境禁止使用默认密钥
+ENV = os.getenv("ENV", "development")
+if ENV == "production" and SECRET_KEY == "dev-insecure-change-me":
+    raise RuntimeError("SECRET_KEY 未配置，禁止生产环境启动")
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
