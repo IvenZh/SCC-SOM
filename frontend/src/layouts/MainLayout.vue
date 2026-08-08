@@ -6,13 +6,14 @@
       :collapsed-width="64"
       :width="220"
       show-trigger="bar"
-      style="background: #fff"
+      style="background: #23262B"
       v-model:collapsed="collapsed"
     >
-      <div class="logo" :style="{ padding: collapsed ? '0' : '0 16px' }">
-        <span v-if="!collapsed">SOM 排班 & 加班管理</span>
-        <span v-else>SOM</span>
+      <div class="logo" :style="{ padding: collapsed ? '0 0 0 20px' : '0 20px' }">
+        <span class="logo-mark">SOM</span>
+        <span v-if="!collapsed" class="logo-text">排班 &amp; 加班管理</span>
       </div>
+      <div class="logo-stripe"></div>
       <n-menu
         :collapsed="collapsed"
         :collapsed-width="64"
@@ -20,11 +21,15 @@
         :value="activeKey"
         @update:value="onMenuSelect"
       />
+      <div v-if="!collapsed" class="sider-footer">
+        <span class="ver">v0.1.0</span>
+      </div>
     </n-layout-sider>
 
     <n-layout>
       <n-layout-header bordered class="header">
         <div class="header-left">
+          <span class="header-dot"></span>
           <n-tag :type="userTagType" size="small" round>{{ authStore.roleLabel }}</n-tag>
           <span class="user-name">{{ authStore.user?.display_name || authStore.user?.username }}</span>
         </div>
@@ -123,11 +128,39 @@ function handleLogout() {
   height: 56px;
   display: flex;
   align-items: center;
-  font-weight: 700;
-  font-size: 15px;
-  color: #18a058;
+  gap: 8px;
   white-space: nowrap;
   overflow: hidden;
+  background: #1E2125;
+}
+.logo-mark {
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: 2px;
+  color: #E8871E;
+}
+.logo-text {
+  font-size: 13px;
+  color: #CFD3D7;
+  font-weight: 600;
+}
+.logo-stripe {
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    #E8871E 0, #E8871E 20px,
+    #3A3F45 20px, #3A3F45 28px
+  );
+}
+.sider-footer {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #6B7075;
+  font-size: 11px;
+  letter-spacing: 1px;
 }
 .header {
   height: 56px;
@@ -135,14 +168,26 @@ function handleLogout() {
   align-items: center;
   justify-content: space-between;
   padding: 0 20px;
-  background: #fff;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E4E7EA;
 }
-.header-left { display: flex; align-items: center; gap: 12px; }
-.user-name { font-size: 14px; color: #333; }
-.help-link { font-size: 12px; color: #c0c0c0; text-decoration: none; }
-.help-link:hover { color: #18a058; }
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-dot {
+  width: 8px;
+  height: 8px;
+  background: #E8871E;
+  display: inline-block;
+}
+.user-name { font-size: 14px; color: #2B2F36; font-weight: 600; }
+.help-link { font-size: 12px; color: #A0A5AA; text-decoration: none; }
+.help-link:hover { color: #E8871E; }
 .content {
-  padding: 16px;
+  padding: 20px;
   overflow: auto;
+  background: #EFF1F3;
 }
 </style>

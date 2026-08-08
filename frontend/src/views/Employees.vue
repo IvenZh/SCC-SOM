@@ -60,13 +60,13 @@
 
 <script setup>
 import { ref, computed, onMounted, h } from 'vue'
-import { useMessage, NButton, NSpace, NPopconfirm } from 'naive-ui'
+import { createDiscreteApi, NButton, NSpace, NPopconfirm } from 'naive-ui'
 import { useAuthStore } from '../stores/auth'
 import {
   getEmployees, getDepartments, createEmployee, updateEmployee, deleteEmployee
 } from '../api'
 
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 const authStore = useAuthStore()
 
 const employees = ref([])

@@ -65,11 +65,11 @@
 <script setup>
 import { ref, computed, onMounted, h } from 'vue'
 import dayjs from 'dayjs'
-import { useMessage, NButton, NSpace, NPopconfirm, NTag } from 'naive-ui'
+import { createDiscreteApi, NButton, NSpace, NPopconfirm, NTag } from 'naive-ui'
 import { useAuthStore } from '../stores/auth'
 import { getShifts, createShift, updateShift, deleteShift, getEmployees, listPublishes } from '../api'
 
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 const authStore = useAuthStore()
 
 const dateVal = ref(dayjs().startOf('day').valueOf())

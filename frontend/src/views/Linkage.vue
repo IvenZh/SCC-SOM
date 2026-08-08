@@ -91,7 +91,7 @@
 import { ref, computed, onMounted, h } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-import { useMessage, NButton, NSpace, NTag, NPopconfirm } from 'naive-ui'
+import { createDiscreteApi, NButton, NSpace, NTag, NPopconfirm } from 'naive-ui'
 import { useAuthStore } from '../stores/auth'
 import {
   getLinkageRequests, respondLinkageRequest, createLinkageRequest,
@@ -100,7 +100,7 @@ import {
 } from '../api'
 import DeadlineNotice from '../components/DeadlineNotice.vue'
 
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 const router = useRouter()
 const authStore = useAuthStore()
 

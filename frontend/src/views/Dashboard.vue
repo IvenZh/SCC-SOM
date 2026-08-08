@@ -162,13 +162,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-import { useMessage } from 'naive-ui'
+import { createDiscreteApi } from 'naive-ui'
 import { useAuthStore } from '../stores/auth'
 import { getDashboard, getBalance, getTeams, getEmployees, setSetting } from '../api'
 import DeadlineNotice from '../components/DeadlineNotice.vue'
 
 const router = useRouter()
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 const authStore = useAuthStore()
 const stats = ref({})
 const balance = ref({})

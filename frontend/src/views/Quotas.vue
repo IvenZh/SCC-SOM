@@ -49,10 +49,10 @@
 
 <script setup>
 import { ref, computed, onMounted, h } from 'vue'
-import { useMessage, NButton, NSpace, NPopconfirm, NTag } from 'naive-ui'
+import { createDiscreteApi, NButton, NSpace, NPopconfirm, NTag } from 'naive-ui'
 import { getQuotas, upsertQuota, deleteQuota, getDepartments } from '../api'
 
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 const quotas = ref([])
 const departments = ref([])
 const loading = ref(false)

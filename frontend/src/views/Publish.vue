@@ -47,7 +47,7 @@
 <script setup>
 import { ref, computed, onMounted, h } from 'vue'
 import dayjs from 'dayjs'
-import { useMessage, NButton, NTag, NSpace } from 'naive-ui'
+import { createDiscreteApi, NButton, NTag, NSpace } from 'naive-ui'
 import {
   publish, listPublishes, unpublish,
   exportOvertime, exportShift,
@@ -55,7 +55,7 @@ import {
   getOvertime, getShifts
 } from '../api'
 
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 
 const dateVal = ref(dayjs().startOf('day').valueOf())
 const summaryMonth = ref(dayjs().startOf('month').valueOf())

@@ -51,11 +51,11 @@
 <script setup>
 import { ref, computed, onMounted, h, watch } from 'vue'
 import dayjs from 'dayjs'
-import { useMessage, NButton, NSpace, NTag } from 'naive-ui'
+import { createDiscreteApi, NButton, NSpace, NTag } from 'naive-ui'
 import { useAuthStore } from '../stores/auth'
 import { getOvertime, approveOvertime, getShifts } from '../api'
 
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 const authStore = useAuthStore()
 
 const tab = ref('overtime')
