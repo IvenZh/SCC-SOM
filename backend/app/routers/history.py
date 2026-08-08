@@ -2,7 +2,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
 from ..models import (
@@ -65,7 +65,7 @@ def history_overtime(
     """
     _require_director_or_above(user)
     start, end = _month_range(year, month)
-    q = db.query(OvertimeRecord).filter(
+    q = db.query(OvertimeRecord).options(joinedload(OvertimeRecord.department)).filter(
         OvertimeRecord.ot_date >= start,
         OvertimeRecord.ot_date <= end,
     )
@@ -120,7 +120,7 @@ def history_shifts(
     """某月排班记录（支持 dates/names 筛选）"""
     _require_director_or_above(user)
     start, end = _month_range(year, month)
-    q = db.query(ShiftRecord).filter(
+    q = db.query(ShiftRecord).options(joinedload(ShiftRecord.department)).filter(
         ShiftRecord.shift_date >= start,
         ShiftRecord.shift_date <= end,
     )
@@ -172,7 +172,7 @@ def history_summary(
     """某月历史汇总：加班人数/时长/记录数（主任本部门，管理部看全部）"""
     _require_director_or_above(user)
     start, end = _month_range(year, month)
-    q = db.query(OvertimeRecord).filter(
+    q = db.query(OvertimeRecord).options(joinedload(OvertimeRecord.department)).filter(
         OvertimeRecord.ot_date >= start,
         OvertimeRecord.ot_date <= end,
     )

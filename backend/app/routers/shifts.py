@@ -2,7 +2,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
 from ..models import ShiftRecord, User, STATUS_DRAFT, STATUS_PENDING, STATUS_APPROVED
@@ -26,7 +26,7 @@ def list_shifts(
     user: User = Depends(get_current_user),
 ):
     """排班列表：支持按日期/部门筛选"""
-    q = db.query(ShiftRecord)
+    q = db.query(ShiftRecord).options(joinedload(ShiftRecord.department))
     if user.role in ("planner", "director") and user.department_id:
         q = q.filter(ShiftRecord.department_id == user.department_id)
     if shift_date:

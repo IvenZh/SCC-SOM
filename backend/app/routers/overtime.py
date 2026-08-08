@@ -2,7 +2,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
 from ..models import (
@@ -40,7 +40,8 @@ def list_overtime(
     user: User = Depends(get_current_user),
 ):
     """加班列表：支持按日期/部门/状态/超限/类型筛选"""
-    q = db.query(OvertimeRecord)
+    # joinedload 预加载部门，避免 N+1 查询（每行访问 r.department.name）
+    q = db.query(OvertimeRecord).options(joinedload(OvertimeRecord.department))
     if user.role in ("planner", "director") and user.department_id:
         q = q.filter(OvertimeRecord.department_id == user.department_id)
     if ot_date:
