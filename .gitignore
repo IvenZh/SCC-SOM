@@ -18,3 +18,4 @@ npm-debug.log*
 # 系统
 .DS_Store
 Thumbs.db
+deploy/aliyun_deploy

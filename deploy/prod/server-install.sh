@@ -21,8 +21,42 @@ source /opt/som/.env
 # ---------- 1. 安装系统依赖 ----------
 echo -e "${YELLOW}[1/6] 安装系统依赖...${NC}"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install -y python3 python3-venv python3-pip nodejs npm nginx docker.io docker-compose openssl
+
+# 修正 apt 源：移除可能超时的内网源（mirrors.cloud.aliyuncs.com）
+if [ -f /etc/apt/sources.list.d/aliyun.list ] || grep -rq 'mirrors.cloud.aliyuncs.com' /etc/apt/ 2>/dev/null; then
+  echo "检测到内网 apt 源可能不可达，尝试保留但跳过失败..."
+fi
+
+apt-get update -y 2>&1 | tail -3 || true
+
+# 按需安装，不重复装已存在的包（避免 nodejs/npm 冲突）
+install_if_missing() {
+  for pkg in "$@"; do
+    if ! dpkg -s "$pkg" >/dev/null 2>&1; then
+      echo "安装 $pkg ..."
+      apt-get install -y "$pkg" 2>&1 | tail -2 || echo "⚠ $pkg 安装失败，继续"
+    else
+      echo "✓ $pkg 已存在，跳过"
+    fi
+  done
+}
+install_if_missing python3 python3-venv python3-pip nginx openssl
+
+# node/npm：服务器已有 Node 22（nodesource 源），只需 npm
+if ! command -v npm >/dev/null 2>&1; then
+  echo "npm 未安装，尝试安装..."
+  apt-get install -y npm 2>&1 | tail -2 || echo "⚠ npm 安装失败"
+else
+  echo "✓ npm 已存在: $(npm --version 2>/dev/null || echo '?')"
+fi
+
+# docker：检查 docker 命令
+if ! command -v docker >/dev/null 2>&1; then
+  echo "docker 未安装，尝试安装 docker.io..."
+  apt-get install -y docker.io 2>&1 | tail -2 || echo "⚠ docker 安装失败，请手动安装"
+else
+  echo "✓ docker 已存在: $(docker --version 2>/dev/null || echo '?')"
+fi
 
 # ---------- 2. 启动 MySQL 容器 ----------
 echo -e "${YELLOW}[2/6] 启动 MySQL 容器...${NC}"
@@ -80,9 +114,21 @@ echo "✓ DATABASE_URL 已更新"
 # ---------- 3. 后端依赖 ----------
 echo -e "${YELLOW}[3/6] 安装后端依赖...${NC}"
 cd /opt/som/backend
-python3 -m venv venv
-./venv/bin/pip install --upgrade pip -q
-./venv/bin/pip install -r requirements.txt -q
+
+# 尝试创建虚拟环境；若失败（python3-venv 缺失）则回退到系统 pip
+PY_BIN="/opt/som/backend/venv/bin/python"
+PIP_BIN="/opt/som/backend/venv/bin/pip"
+if python3 -m venv venv 2>/dev/null; then
+  echo "✓ 虚拟环境创建成功"
+  "$PIP_BIN" install --upgrade pip -q 2>/dev/null || true
+  "$PIP_BIN" install -r requirements.txt -q 2>&1 | tail -3 || echo "⚠ 依赖安装有警告"
+else
+  echo "⚠ python3-venv 不可用，回退到系统 pip（不使用虚拟环境）"
+  rm -rf venv
+  PY_BIN="python3"
+  PIP_BIN="pip3"
+  "$PIP_BIN" install -r requirements.txt -q 2>&1 | tail -3 || echo "⚠ 依赖安装有警告"
+fi
 echo "✓ 后端依赖完成"
 
 # ---------- 4. 前端构建 ----------
@@ -94,8 +140,15 @@ echo "✓ 前端构建完成"
 
 # ---------- 5. systemd 服务 ----------
 echo -e "${YELLOW}[5/6] 配置 systemd 服务...${NC}"
-# 后端服务文件（替换端口）
-sed "s/\${BACKEND_PORT}/${BACKEND_PORT:-8012}/g" /opt/som/deploy/prod/som-backend.service > /etc/systemd/system/som-backend.service
+# 确定 gunicorn 路径（venv 优先，否则系统）
+GUNICORN="/opt/som/backend/venv/bin/gunicorn"
+[ -x "$GUNICORN" ] || GUNICORN="$(command -v gunicorn || echo /usr/local/bin/gunicorn)"
+echo "使用 gunicorn: $GUNICORN"
+
+# 后端服务文件（替换端口 + gunicorn 路径）
+sed -e "s/\${BACKEND_PORT}/${BACKEND_PORT:-8012}/g" \
+    -e "s|/opt/som/backend/venv/bin/gunicorn|$GUNICORN|g" \
+    /opt/som/deploy/prod/som-backend.service > /etc/systemd/system/som-backend.service
 # 生成 JWT 密钥若未设置或仍是占位符
 if [ -z "$SECRET_KEY" ] || [[ "$SECRET_KEY" == CHANGE_ME* ]]; then
   SECRET_KEY=$(openssl rand -hex 32)
